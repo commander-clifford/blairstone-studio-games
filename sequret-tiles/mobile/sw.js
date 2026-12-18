@@ -2,8 +2,8 @@
 'use strict';
 const scope = self.registration.scope;
 const namespace = 'sequret-tiles|' + scope + '|';
-const current = namespace + '332e7e20b0ac4710e513';
-const files = {"apple-touch-icon.png": "cf56227eb2b0e4375432ff32f9bfda5f233cb6747b835ece269331537b1b617b", "icon-192.png": "7f0202cc2ed2ab48975c32e89d644cb6b9832dda573404f97a59dc654142c149", "icon-512.png": "e8bdc3dfce47f2acd2aa203b01e2008fed345dab7daeda7b825ca67fb3040537", "index.html": "012d6f12b34b71010d1a000bb0c11d048793de12102552766934474fb451cb43", "manifest.webmanifest": "f3c9e9219f70d04ad4f0755b8c91015f1d4460440cce98a48f87b3e2b8d687dd"};
+const current = namespace + '337751e3af3cc9448671';
+const files = {"apple-touch-icon.png": "6796877aa977598870452a5af03c0440c7ae372e14bb0c03e23e9d8a229f682e", "icon-192.png": "aff713dae800ba01f2ac341fafd2be3c2a58883b9aa7ae1acce679bbcdc9315d", "icon-512.png": "8a7223cb2476b179062a5ea4ef73386df57aa0ec8cd9627cec9628caf8d02685", "index.html": "b3ff3a0afb2dd566f3f028d233bbf9667e888e344be0ae53c524d8dd61a948bc", "manifest.webmanifest": "c32ab82e5ff4774d5a8dd83db174b0f1a4117d622df5b7b24b9b8e89eb802294"};
 
 async function verify(name) {
   const url = new URL(name, scope).href;
