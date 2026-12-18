@@ -1703,11 +1703,100 @@ button.choice-tile:active:not(:disabled){transform:translateY(3px);box-shadow:0 
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<meta name="theme-color" content="#17284e">
+<meta name="theme-color" content="#a9241d">
 <meta name="apple-mobile-web-app-title" content="Sequret Tiles">
 </head>
 <body><noscript>Enable JavaScript to play Sequret Tiles.</noscript>
 <div id="root"></div>
+<!-- One shared drawing for all three modes. The 100-unit top has an extra 8 units of visible end grain. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+<defs>
+  <linearGradient id="maple" x1=".22" y1="0" x2=".65" y2="1">
+    <stop stop-color="#fff1ce"/><stop offset=".27" stop-color="#f7e2b8"/><stop offset=".65" stop-color="#f3d8a9"/><stop offset="1" stop-color="#eccb98"/>
+  </linearGradient>
+  <linearGradient id="endgrain" x2="0" y2="1">
+    <stop stop-color="#b08a5c"/><stop offset=".39" stop-color="#caa374"/><stop offset=".83" stop-color="#af8150"/><stop offset="1" stop-color="#86592f"/>
+  </linearGradient>
+  <linearGradient id="bevel" x1=".35" y1="0" x2=".6" y2="1">
+    <stop stop-color="#fffce8"/><stop offset=".23" stop-color="#fff3d3"/><stop offset=".69" stop-color="#e9c995"/><stop offset=".98" stop-color="#c99d65"/>
+  </linearGradient>
+  <linearGradient id="edge-light">
+    <stop stop-color="#714823" stop-opacity=".56"/><stop offset=".075" stop-color="#ffe2a5" stop-opacity=".2"/>
+    <stop offset=".2" stop-color="#fff" stop-opacity="0"/><stop offset=".9" stop-color="#814622" stop-opacity=".07"/>
+    <stop offset="1" stop-color="#58361d" stop-opacity=".62"/>
+  </linearGradient>
+  <clipPath id="face-cut"><rect x="2.2" y="2" width="95.6" height="95.4" rx="8.5"/></clipPath>
+  <g id="fibers" opacity=".39" fill="none" stroke-linecap="round">
+    <g stroke="#aa6529" stroke-width="1.1" opacity=".26">
+      <path d="M-8 7Q33 12 61 7T118 8 M-6 16C40 21 46 10 115 15 M-8 28Q35 34 67 22T119 21 M-11 42C40 43 57 24 110 33 M-7 55C31 47 64 47 115 41 M-11 63Q24 62 56 54T104 53 M-12 76C12 70 53 65 109 70 M-3 81C25 74 38 70 115 82 M-15 98C52 84 67 94 112 91"/>
+    </g>
+    <g stroke="#fff9d8" stroke-width="1.6" opacity=".48">
+      <path d="M-10 10C28 17 48 6 112 11 M-4 23Q51 26 77 18T111 17 M-6 33C54 35 67 21 107 24 M-3 49C52 40 67 34 107 37 M-10 68Q68 53 111 59 M-7 88Q43 76 116 87"/>
+    </g>
+    <g stroke="#9e5c22" stroke-width=".75" opacity=".33">
+      <path d="M14 20l14 -.4M46 18l11 -.9M64 31l22 -2M22 42l-20 4M4 50l12 -2M62 40l9 -1M77 55l12 -.2M88 61l11 -.3M5 70l14 -3M-4 83l19 -5M24 84l26 -2M74 94l20 .4"/>
+    </g>
+  </g>
+  <g id="wood-key">
+    <rect x=".8" y="83" width="98.4" height="24" rx="10" fill="url(#endgrain)" stroke="#7f582f" stroke-width="1.5"/>
+    <rect x="1" y="84" width="98" height="23" rx="10" fill="url(#edge-light)"/>
+    <path d="M6 100Q25 102 52 101T94 100M14 104H42M65 103H90" stroke="#684724" stroke-opacity=".25" fill="none"/>
+    <rect x=".7" y=".7" width="98.6" height="98.6" rx="10.5" fill="url(#bevel)" stroke="#956e43" stroke-width="1.35"/>
+    <rect x="2.6" y="2.2" width="94.8" height="94.4" rx="8.5" fill="url(#maple)"/>
+    <path d="M3 59V12Q3 3 12 3H87Q94 3 96 8" fill="none" stroke="#fffceb" stroke-width="2" opacity=".86" stroke-linecap="round"/>
+    <path d="M3 88Q4 97 13 97H87Q97 97 97 87V45" fill="none" stroke="#9c6934" stroke-width="2" stroke-opacity=".27"/>
+  </g>
+</defs>
+</svg>
+<script>
+const mapleTiles = (() => {
+  const ns='http://www.w3.org/2000/svg';
+  // Vary the cut, keeping the grain stable during play and re-rendering.
+  const cuts=['translate(-6 -1) scale(1.15 1.07)','translate(104 1) scale(-1.05 1.09)',
+    'translate(-13 111) scale(1.2 -1.22)','translate(111 101) scale(-1.23 -1.1)',
+    'translate(0 -18) scale(1.1 1.35)','translate(102 -2) scale(-1.45 1.32)'];
+  const faceProps={className:'tile-face',viewBox:'0 0 100 100','aria-hidden':true,focusable:'false'};
+  const markProps=n=>({x:49.2,y:50,className:'engraving',fontSize:[0,63,55,39,30][String(n).length]||26});
+  const grainProps=i=>({href:'#fibers',transform:cuts[i%cuts.length]});
+  function draw(tag,attrs){
+    const element=document.createElementNS(ns,tag);
+    for(const [name,value] of Object.entries(attrs)){
+      element.setAttribute(({className:'class','fontSize':'font-size'})[name]||name,value);
+    }
+    return element;
+  }
+  function makeFace(index){
+    const face=draw('svg',faceProps);
+    const base=draw('use',{href:'#wood-key',className:'wood-base'});
+    const group=draw('g',{'clip-path':'url(#face-cut)',className:'wood-lines'});
+    group.append(draw('use',grainProps(index)));
+    face.append(base,group);
+    return face;
+  }
+  function number(value,index){
+    const face=makeFace(index);
+    const mark=draw('text',markProps(value));
+    mark.textContent=value;
+    face.append(mark);
+    return face;
+  }
+  function shape(svg,index){
+    const face=makeFace(index);
+    for (const [k,v] of Object.entries({x:19,y:19,width:62,height:62}))svg.setAttribute(k,v);
+    face.append(svg);
+    return face;
+  }
+  function react(C,value,index){
+    return C.jsxs('svg',{...faceProps,children:[
+      C.jsx('use',{className:'wood-base',href:'#wood-key'}),
+      C.jsx('g',{className:'wood-lines',clipPath:'url(#face-cut)',children:C.jsx('use',grainProps(index))}),
+      C.jsx('text',{...markProps(value),children:value})
+    ]});
+  }
+  return {number,shape,react};
+})();
+</script>
+
 <style>
 #help-dialog{background:var(--surface);color:var(--ink);border:2px solid var(--ink);border-radius:24px;padding:20px;width:min(94vw,470px);font-size:15px}
 #help-dialog::backdrop{background:#081630bd}
@@ -1912,7 +2001,7 @@ window.openShapes = (() => {
       tile.setAttribute('role','img');
       tile.setAttribute('aria-label','Tile '+(offset+i+1)+', '+(code ? shapes[code][0] : 'empty'));
       if(code){
-        tile.append(symbol(code));
+        tile.append(mapleTiles.shape(symbol(code),offset+i));
         if(answers) tile.classList.add(won ? 'sh-correct' : 'sh-answer');
       } else {
         tile.classList.add('sh-slot');
@@ -1948,7 +2037,7 @@ window.openShapes = (() => {
       button.className = 'choice-tile';
       button.type = 'button';
       button.setAttribute('aria-label',shapes[code][0]);
-      button.append(symbol(code));
+      button.append(mapleTiles.shape(symbol(code),rack.children.length));
       button.onclick = () => {
         if(won || picks.length>=round.need) return;
         picks.push(code);
@@ -2111,10 +2200,11 @@ const openFactors = (() => {
     picked=new Set(validList(previous?.picked,answers.length)?previous.picked:[]);
     progress(); showTargets(); count(); hint.hidden=false;
     check.textContent='Check tiles';
-    grid.replaceChildren(...tiles.map(n=>{
+    grid.replaceChildren(...tiles.map((n,i)=>{
       const tile=document.createElement('button');
       tile.className='choice-tile';
-      tile.textContent=n;
+      tile.setAttribute('aria-label',String(n));
+      tile.append(mapleTiles.number(n,i));
       tile.setAttribute('aria-pressed',String(picked.has(n)));
       tile.onclick=()=>{
         if(won) return;
@@ -2186,6 +2276,128 @@ const openFactors = (() => {
 </script>
 
 
+<style>:root{--ink:#28231f;--muted:#64574a;--canvas:#e9ddcd;--surface:#fbf2df;--stage:#cdbba4;--secondary:#e6d9c4;--line:#9c8e7c;--blue:#a9241d;--blue-ink:#fffdf6;--yellow:#ffdc76;--red:#c63826;--focus:#1551af;--tile:#f2ddaf;--tile-shadow:#8a7153;--block:#9fc3e6;--block-shadow:#335a8f;--case:#c93727;--case-edge:#742319;--key-top:#fff5d7;--key-bottom:#d5b88c;--key-depth:#8b6a45;color-scheme:light}
+html[data-theme=dark],[data-theme=dark]{--ink:#fff3dc;--muted:#e5d4b9;--canvas:#232b36;--surface:#303b49;--stage:#222e3e;--secondary:#455268;--line:#8095ab;--blue:#f0b375;--blue-ink:#241d18;--yellow:#ffda65;--red:#ff8b78;--focus:#ffe085;--case:#a43630;--case-edge:#471b1a;color-scheme:dark}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app-shell{background:radial-gradient(ellipse at 40% 0%,var(--surface) 0%,var(--canvas) 75%);}.play-shape{display:none}
+.brand{font-size:clamp(26px,4vw,34px);font-weight:950;letter-spacing:-.075em;line-height:1.1}
+.brand-mark{background:#b92c1d;border:1px solid #792219;border-radius:7px;gap:2px;padding:4px;box-shadow:0 2px 0 #792219;transform:rotate(-10deg)}
+.brand-mark i:nth-child(n){background:#fff1d2;box-shadow:0 1px 0 #ad9972}
+.brand-period{color:var(--red)}[data-theme=dark] .brand-period{color:var(--red)}
+.icon-button,.theme-toggle,.zoom-controls,.difficulty-toggle,.pack-trigger,.header-progress{border:1px solid var(--line);box-shadow:inset 0 1px 0 #fff6,0 2px 0 #26190530}
+.header-progress{border-radius:10px;color:#422d15;background:linear-gradient(#ffe69b,#f6cb57)}
+.theme-toggle button[aria-pressed=true],.difficulty-toggle button[aria-pressed=true],.game-button{background:linear-gradient(#ca3829,#a7211a);color:#fff8e7;box-shadow:0 3px 0 #6d1e17,inset 0 1px 0 #ffc7a35a}
+[data-theme=dark] .theme-toggle button[aria-pressed=true],[data-theme=dark] .difficulty-toggle button[aria-pressed=true],[data-theme=dark] .game-button{background:linear-gradient(#f5c88d,#e8a46c);color:#271e18}
+.puzzle-card{border:1px solid var(--line);border-radius:28px;box-shadow:0 3px 0 #99826a50,0 14px 24px #62482b12}
+.puzzle-heading h1{font-size:clamp(29px,4vw,42px);font-weight:950;letter-spacing:-.07em}
+.board-frame{border:2px solid #9b8873;background:linear-gradient(135deg,#c6b49b,#e1d0b8 42%,#c7b39a);box-shadow:inset 1px 3px 5px #5a432c35,inset -1px -1px 2px #fff5df; border-radius:20px;overflow:hidden}
+[data-theme=dark] .board-frame{border-color:#61768b;background:linear-gradient(#263445,#283b50);box-shadow:inset 0 3px 8px #101b26}
+[data-material=block]{--key-top:#d2e5fb;--key-bottom:#83aad8;--key-depth:#315380}
+[data-material=block] .number-tile,[data-material=block] .choice-tile{background:linear-gradient(140deg,var(--key-top),#bed8f7 42%,var(--key-bottom));border-color:#597da8;text-shadow:0 1px 0 #fff}
+.number-tile.missing,.number-tile.selected,[data-material=block] .number-tile.missing,[data-material=block] .number-tile.selected{background:linear-gradient(145deg,#3b3028,#5a4637);color:#fff1cb;border-color:#49392b;outline:1px dashed #f3cca5;outline-offset:-5px;box-shadow:0 3px 0 #5f4e3b,inset 0 3px 6px #2b231c70;text-shadow:none}
+.number-tile.selected,[data-material=block] .number-tile.selected{outline:3px solid #ffc130;outline-offset:-3px;box-shadow:0 3px 0 #604831,inset 0 0 0 1px #eecf7e}
+.number-tile.solved,[data-material=block] .number-tile.solved{background:linear-gradient(#d7ffd7,#89c499);color:#163c30;outline:0;border-color:#67916c;box-shadow:0 4px 0 #4c8059}
+.choice-tile.incorrect:disabled,[data-material=block] .choice-tile.incorrect:disabled{opacity:1;background:linear-gradient(#ffd9cd,#f2a591);color:#6b231d;box-shadow:0 4px 0 #9f4b43;border-color:#913f36}
+.number-tile:focus-visible,.choice-tile:focus-visible{outline:3px solid var(--focus);outline-offset:4px;z-index:2}
+.tile-index{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#4a3c2e}
+[data-theme=dark] .tile-index{color:#e1d5c1}
+.easy-rack,.hard-rack{background:linear-gradient(145deg,#e94f38 5%,var(--case) 45%,#9f241b 100%);border:1px solid var(--case-edge);border-radius:22px;box-shadow:0 5px 0 var(--case-edge),0 9px 10px #3e1f2330,inset 0 2px 1px #ffa88b,inset 0 -1px 3px #5e1f19;position:relative;padding:14px 23px 19px;gap:calc(var(--tile-gap)*1.1);background-image:radial-gradient(circle at 9px 50%,#7c4e37 0 1px,#d8b49a 1.5px 3px,#7c4e37 3.5px 4px,transparent 4.5px),radial-gradient(circle at calc(100% - 9px) 50%,#7c4e37 0 1px,#d8b49a 1.5px 3px,#7c4e37 3.5px 4px,transparent 4.5px),linear-gradient(145deg,#e94f38 5%,var(--case) 45%,#9f241b 100%)}
+.easy-rack{width:max-content;margin-inline:auto;max-width:100%;row-gap:16px}
+.hard-rack{padding:14px 16px 19px}
+.rack-label{font-weight:900;letter-spacing:-.045em}
+@media(max-width:600px){.puzzle-heading h1{font-size:31px}.puzzle-card{border-radius:24px}.board-frame{border-radius:18px}.number-board{padding-bottom:21px}.easy-rack{padding:12px 20px 16px}.answer-area{padding-bottom:16px}}
+@media(max-width:330px){.easy-rack{padding-inline:15px}}
+@media(forced-colors:active){.number-tile,.choice-tile,.board-frame,.easy-rack,.hard-rack,.puzzle-card{background:Canvas!important;color:CanvasText!important;border:2px solid CanvasText;box-shadow:none;text-shadow:none}.number-tile.selected{outline:3px double Highlight}.number-tile.solved{border:3px solid Highlight}.choice-tile.incorrect:disabled{outline:2px solid GrayText}}
+
+/* The original tactile board and enamel rack with a cut maple playing piece. */
+.games{border:1px solid var(--line);background:var(--secondary);box-shadow:inset 0 1px 0 #fff8,0 2px 0 #26190530}
+.games [aria-current]{background:linear-gradient(#ca3829,#a7211a);color:#fff8e7;box-shadow:0 3px 0 #6d1e17,inset 0 1px 0 #ffc7a35a}
+[data-theme=dark] .games [aria-current]{background:linear-gradient(#f5c88d,#e8a46c);color:#271e18}
+.games button:hover{background:var(--surface)}
+.tile-face{display:block;width:100%;height:100%;flex:none;overflow:visible;color:#1c170f}
+.tile-face text{fill:currentColor;text-anchor:middle;dominant-baseline:central;pointer-events:auto;
+  font-family:Arial,"Helvetica Neue",sans-serif;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.035em;
+  text-shadow:0 1.65px 0 #fffbdf,0 -1px 1px #805628;user-select:none}
+[data-material=block] .tile-face :is(.wood-base,.wood-lines){display:none}
+[data-material=block] .tile-face{color:#13223a}
+[data-material=wood] :is(.number-tile,.choice-tile)::before{content:none}
+[data-material=wood] :is(.number-tile,.choice-tile):not(.sh-slot):not(.missing:not(.solved)),.material-swatch.wood-swatch{
+  border:0;background:transparent;box-shadow:none;border-radius:calc(var(--tile-size,28px)*.105);
+  filter:drop-shadow(0 calc(var(--tile-size,28px)*.045) calc(var(--tile-size,28px)*.036) #351e1166);
+  color:#201911
+}
+[data-material=wood] .number-tile.given:hover{transform:none}
+[data-material=wood] button.choice-tile:active:not(:disabled){transform:translateY(3px);filter:drop-shadow(0 1px 1px #2c170a6b)}
+[data-material=wood] .number-tile.missing,#shapes .sh-slot{border-radius:calc(var(--tile-size)*.105);font-weight:800}
+#shapes .sh-slot{color:#ffedca;background:#493829;outline:1px dashed #f3cca5;outline-offset:-5px;box-shadow:0 3px #604831,inset 0 2px 5px #24160677}
+#shapes .sh-slot.sh-current{color:#fff1cb;outline:3px solid #ffc130;outline-offset:-3px}
+#shapes .sh-symbol{width:62%;height:62%;filter:drop-shadow(0 1.2px 0 #fff1cd);color:inherit}
+#shapes #sh-board{border:2px solid #9b8873;background:linear-gradient(135deg,#c6b49b,#e1d0b8 42%,#c7b39a);box-shadow:inset 1px 3px 5px #5a432c35,inset -1px -1px 2px #fff5df}
+#shapes[data-theme=dark] #sh-board{background:#29394e;border-color:#61768b}
+#shapes #sh-rack{width:fit-content;margin:12px auto 15px;background:linear-gradient(145deg,#e94f38 5%,var(--case) 45%,#9f241b 100%);border:1px solid var(--case-edge);border-radius:17px;box-shadow:0 4px var(--case-edge),0 7px 8px #3e1f2330,inset 0 2px 1px #ffa88b;padding:10px 14px 15px}
+#shapes .sh-correct{outline:3px solid #266037;outline-offset:-1px}
+#shapes .sh-answer{outline-offset:0}
+#shapes,#factors{border:1px solid var(--line)}
+#cf-grid button[aria-pressed=true]{outline:3px solid #00655d;outline-offset:0;transform:translateY(1px)}
+#cf-grid button[aria-pressed=true]::after,.tile-check{top:-4px;right:-4px;display:grid;place-items:center;background:#22623c;color:white;width:17px;height:17px;border-radius:50%;font:700 12px/1 Arial;text-shadow:none}
+#cf-grid button[aria-pressed=true]::after{background:#00655d}
+#factors[data-theme=dark] #cf-grid button[aria-pressed=true]{outline-color:#6fe0ca;box-shadow:0 0 0 2px #113c3b;outline-offset:1px}
+#factors[data-theme=dark] #cf-grid button[aria-pressed=true]::after{background:#00564d;border:1px solid #6fe0ca}
+[data-focus-next]{scroll-margin-block-end:calc(14px + env(safe-area-inset-bottom))}
+#factors #cf-grid button:focus-visible,#factors[data-theme=dark] #cf-grid button:focus-visible,button.choice-tile:focus-visible,.number-tile:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+[data-material=wood] .choice-tile.incorrect:disabled{outline:2px solid #913f36}
+[data-material=wood] .choice-tile.incorrect:disabled .tile-face{opacity:.64}
+#cf-hint,#shapes .text-button{color:var(--ink)}
+body .hard-rack{gap:10px}
+#cf-grid button:disabled,.tile-face{-webkit-text-fill-color:currentColor}
+.number-tile,.choice-tile{touch-action:manipulation}
+.material-swatch.wood-swatch{margin-bottom:3px}
+/* Use smaller copies of the physical pieces in each worked example. */
+.learning-visual .learning-number{padding:0 1px 5px;background:transparent!important;min-height:0;gap:4px}
+.learning-visual .learning-number small{color:var(--ink)}
+.learning-number b,.mini-grid>span{display:block;position:relative;aspect-ratio:1;border-radius:11%}
+.learning-number b{width:clamp(38px,11vw,52px)}
+.mini-grid{gap:12px 9px;padding-bottom:6px}
+.mini-grid>span{padding:0;background:transparent!important}
+.learning-visual .tile-face{filter:drop-shadow(0 2px 1px #3619084a)}
+.learning-visual .landing .tile-face,.mini-grid>.landing{outline:3px solid #00655d;outline-offset:0;border-radius:11%}
+[data-theme=dark] .learning-visual .landing .tile-face,[data-theme=dark] .mini-grid>.landing{outline-color:#69e0cb}
+.learning-visual .composite b::after{content:"";position:absolute;inset:48% 6% auto;height:3px;background:#921f19;transform:rotate(-30deg)}
+[data-material=block] .learning-visual .tile-face{background:var(--key-top);border-radius:12%;box-shadow:0 3px var(--key-depth)}
+@media(max-width:600px){
+  .brand{font-size:clamp(21px,6vw,26px)}
+  .puzzle-heading h1{font-size:clamp(22px,6vw,26px)}
+  .board-frame{margin-inline:8px}
+  .number-board{padding-inline:9px}
+  .puzzle-card{--tile-base:clamp(48px,15.85vw,66px)}
+  .games button,.games span{padding-inline:clamp(6px,2vw,14px);font-size:clamp(12px,3.5vw,15px)}
+  .easy-rack{padding-inline:19px}
+  .answer-area{padding-inline:10px}
+  .workspace-footer{padding-top:10px}
+  .tile-index{margin-top:10px}
+}
+@media(max-width:359px){
+ .puzzle-card{--tile-base:clamp(46px,15.6vw,54px)}
+ .puzzle-heading{min-width:0}
+ .card-top{padding-inline:10px}
+ .brand-group{gap:6px}
+ .brand{font-size:20px}
+}
+@media(max-height:690px) and (max-width:600px){
+  .puzzle-card{--tile-base:48px}
+  .number-board{padding-block:9px 12px}
+  .easy-rack{padding-block:8px 12px}
+  .answer-area{padding-bottom:6px}
+  .workspace-footer{padding-top:5px}
+  #shapes #sh-rack{margin:9px auto;padding-block:6px 10px}
+}
+@media(forced-colors:active){
+  .tile-face :is(.wood-base,.wood-lines){display:none}
+  .tile-face,.number-tile,.choice-tile{background:Canvas!important;color:CanvasText!important;outline:1px solid CanvasText;filter:none!important}
+  .tile-face text{fill:CanvasText;text-shadow:none}
+  .number-tile.selected,#cf-grid button[aria-pressed=true]{outline:3px double Highlight}
+}
+</style>
 <script type="text/plain" id="third-party-notices">react
 MIT License
 
@@ -3147,7 +3359,7 @@ function PS({ puzzle: e }) {
                             "span",
                             {
                               className: n === a ? "landing" : "",
-                              children: u,
+                              children: mapleTiles.react(D,u,n),
                             },
                             n,
                           ),
@@ -3178,7 +3390,7 @@ function PS({ puzzle: e }) {
                                                 children: Fa(n.position),
                                               }),
                                               (0, D.jsx)("b", {
-                                                children: n.value,
+                                                children: mapleTiles.react(D,n.value,n.position),
                                               }),
                                             ],
                                           },
@@ -3310,7 +3522,7 @@ function PS({ puzzle: e }) {
                                                 : "Skip",
                                           }),
                                           (0, D.jsx)("b", {
-                                            children: u.value,
+                                            children: mapleTiles.react(D,u.value,n),
                                           }),
                                         ],
                                       }),
@@ -3904,7 +4116,7 @@ function Ym() {
                                     onClick: () => KS(O),
                                     "aria-label": lt,
                                     children: [
-                                      ae ? _ : "?",
+                                      ae ? mapleTiles.react(C,_,O) : "?",
                                       ae &&
                                         (0, C.jsx)(Bt, {
                                           className: "tile-check",
@@ -3922,7 +4134,7 @@ function Ym() {
                                       }),
                                       (0, C.jsx)("span", {
                                         "aria-hidden": "true",
-                                        children: _,
+                                        children: mapleTiles.react(C,_,O),
                                       }),
                                     ],
                                   }),
@@ -3994,7 +4206,7 @@ function Ym() {
                                       disabled: !t || Kl.includes(String(_)),
                                       onClick: () => Yr(String(_)),
                                       "aria-label": `Try ${_}${Kl.includes(String(_)) ? ", incorrect" : ""}`,
-                                      children: _,
+                                      children: mapleTiles.react(C,_,_),
                                     },
                                     `${H.id}-${Pe}-${_}`,
                                   ),
@@ -4083,7 +4295,7 @@ function Ym() {
                                               onClick: () =>
                                                 Yr(String(_), "hard-tile"),
                                               "aria-label": `Try ${_}${Kl.includes(String(_)) ? ", incorrect" : ""}`,
-                                              children: _,
+                                              children: mapleTiles.react(C,_,_),
                                             },
                                             `${H.id}-${Pe}-hard-${_}`,
                                           ),
@@ -4479,7 +4691,7 @@ function Ym() {
                       (0, C.jsx)("span", {
                         className: "material-swatch wood-swatch",
                         "aria-hidden": "true",
-                        children: "8",
+                        children: mapleTiles.react(C,8,0),
                       }),
                       "Wood",
                     ],
