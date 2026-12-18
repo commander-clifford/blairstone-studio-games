@@ -1,0 +1,30 @@
+{
+  "name": "Sequret Tiles",
+  "short_name": "Sequret Tiles",
+  "lang": "en",
+  "description": "Find hidden patterns and common factors in a pocketful of tiles.",
+  "id": "/blairstone-studio/sequret-tiles",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#17284e",
+  "background_color": "#fdf6df",
+  "categories": [
+    "games",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ]
+}
